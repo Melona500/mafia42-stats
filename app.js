@@ -35,6 +35,7 @@
   }
   function loadScript(src, done) {
     var s = document.createElement("script");
+    src += "?v=" + encodeURIComponent(meta.made);      // 다시 만든 사이트에서는 브라우저가 예전 파일을 쓰지 않게 한다
     s.src = src;
     s.onload = function () { done(true); };
     s.onerror = function () { done(false); };
