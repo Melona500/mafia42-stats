@@ -113,6 +113,21 @@
   }
 
   // ------------------------------------------------------------ 안내
+  function verdictTable() {
+    var v = meta.verdict;
+    if (!v || !v.table) { return ""; }
+    var rows = [["V1_plain", "낮 1", "1"], ["V2", "낮 2", "2"], ["V3+", "낮 3 이상", "3"]].filter(function (k) { return v.table[k[0]]; }).map(function (k) {
+      var e = v.table[k[0]], s = v.seen[k[2] + "s"], p = v.seen[k[2] + "p"];
+      return { cells: [k[1], pct(e.top1), e.tau == null ? "단정하지 않음" : "1순위 확률 " + Math.round(e.tau * 100) + "% 이상",
+        e.tau == null ? "-" : pct(e.sure_n / e.n), pct(e.sure_hit), pct(e.rest_two),
+        s ? num(s[0]) + " / " + num(s[1]) + " (" + pct(s[0] / s[1]) + ")" : "-", p ? num(p[0]) + " / " + num(p[1]) + " (" + pct(p[0] / p[1]) + ")" : "-"] };
+    });
+    return '<div class="sec"><h2>모형의 판정</h2><p class="note">낮 1에 모든 판에서 1순위를 맞히는 비율은 70%쯤이다. 그래서 모형이 확신하는 시점에만 <b>단정</b>하고 (\"N번이 마피아팀\"), ' +
+      '나머지 시점에는 <b>둘 중 하나</b>로 말한다 (\"N번·M번 중 하나 이상이 마피아팀\"). 기준은 단정이 90% 맞도록 평가용 판에서 정했고, 적중 비율은 기준을 정할 때 쓰지 않은 판에서 잰 값이다. ' +
+      "투표가 시작되기 직전, 게임 중 보이는 정보만 쓴 값이다. 오른쪽 두 칸은 이 사이트에 실린 판 전체에서 실제로 맞은 횟수다.</p>" +
+      table(["시점", "전체 1순위", "단정하는 기준", "단정하는 판", "단정 적중", "나머지 판의 둘 중 하나", "이 사이트: 단정", "이 사이트: 둘 중 하나"], rows) + "</div>";
+  }
+
   function about() {
     main.innerHTML = '<div class="head"><h1>출처 및 안내</h1></div><div class="body"><div class="sec"><h2>자료</h2>' +
       "<p>마피아42 공식 리플레이 공유 링크로 받은 일반 랭크게임 8인 판 " + num(meta.games) + "개다 (" + meta.first + " ~ " + meta.last + "). 커뮤니티에 올라온 링크를 모은 것이라, " +
@@ -124,6 +139,7 @@
       "<p><b>표와 찬반</b>은 리플레이에만 나오는 개인 표다 (게임 중에는 득표 수만 보인다). 도주는 처형과 함께 센다.</p>" +
       "<p><b>추리 모형</b> 칸은 추리 모형 2가 그 판을 보지 않고 낸 확률이다 (교차검증의 겹 밖 확률" + (meta.probs ? ", " + esc(meta.probs) : "") + "). 투표가 시작되기 직전, 게임 중 보이는 정보만 쓴 값이다. 확률이 없는 판은 '-'로 나온다.</p>" +
       "<p><b>판 기록</b>은 직업마다 최근 " + num(meta.max_list) + "판까지 싣는다.</p></div>" +
+      verdictTable() +
       '<div class="sec"><h2>만든 방법</h2><p><code>python -I -X utf8 -m m42.site</code>가 <code>site/</code>에 만든다. 틀은 슬레이 더 스파이어 2 통계 사이트(spirenet.dev/data, 한국어판 spirenet-kr.icepeng.com)를 본떴다.</p></div></div>';
   }
 
@@ -287,6 +303,14 @@
           var m = isMafia(g.jobs[s - 1]);
           return '<span style="white-space:nowrap">' + (s === me ? "<b>" : "") + who(s) + (s === me ? "</b>" : "") + '<span class="pbar' + (m ? " m" : "") + '" style="width:' + Math.round(d.p[s - 1] * 0.9) + 'px"></span>' + d.p[s - 1] + "%</span>";
         }).join(" &nbsp; ") + "</div>";
+        if (d.v && d.v.k !== "n") {
+          // 판정: 확신하면 단정, 아니면 1·2순위 둘 중 하나 (출처 및 안내의 '모형의 판정')
+          var sure = d.v.k === "s";
+          html += '<div class="row"><span class="muted">판정</span> <span class="verdict' + (sure ? " sure" : "") + '">' + (sure ? "단정" : "둘 중 하나") + "</span> " +
+            (sure ? who(d.v.s[0]) + "이 마피아팀" : who(d.v.s[0]) + "·" + who(d.v.s[1]) + " 중 하나 이상이 마피아팀") +
+            ' <span class="muted">(이런 말이 맞았던 비율 ' + (d.v.r == null ? "-" : d.v.r + "%") + ")</span> " +
+            (d.v.ok ? '<span class="win">맞음</span>' : '<span class="lose">틀림</span>') + "</div>";
+        }
       }
       html += '<div class="row"><span class="muted">표</span> ' + (tl || "기록 없음") + (cast < d.alive.length && tl ? ' <span class="muted">(표 없음 ' + (d.alive.length - cast) + "명)</span>" : "") +
         (mine ? ' · <b>이 좌석: ' + mine + "</b>" : "") + '</div><div class="row"><span class="muted">결과</span> ' + (d.trial ? "반론 " + who(d.trial) + " → " : "") + out +

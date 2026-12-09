@@ -16,6 +16,8 @@ body { font-family: "Pretendard", "Segoe UI", "Malgun Gothic", "Apple SD Gothic 
 .dot img { width: 76%; height: 76%; object-fit: contain; display: block; }
 .dot.sm { width: 18px; height: 18px; border-radius: 5px; font-size: 10px; display: inline-flex; vertical-align: -4px; margin-right: 5px; }
 .head .dot { width: 40px; height: 40px; border-radius: 11px; font-size: 16px; }
+.verdict { display: inline-block; padding: 1px 8px; border-radius: 7px; font-size: 12px; font-weight: 700; background: #eef1f6; color: #3a4254; }
+.verdict.sure { background: #1f8a5b; color: #fff; }
 .dot.mafia { background: #c8483f; } .dot.support { background: #d98a3d; } .dot.police { background: #3567c4; } .dot.doctor { background: #2f9b6b; } .dot.special { background: #6c63b8; }
 .head { display: flex; align-items: center; gap: 14px; padding: 18px 24px; border-bottom: 1px solid #e6e9ef; flex-wrap: wrap; }
 .head h1 { font-size: 20px; margin: 0; }
