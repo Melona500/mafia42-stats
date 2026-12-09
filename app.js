@@ -71,7 +71,7 @@
       card("시민팀 승률", pct(1 - w[0])) + (meta.model_n ? card("추리 모형 낮 1 1순위", pct(meta.model[0])) : "") + "</div>";
     html += '<div class="sec"><h2>직업별 지표</h2><p class="note">줄을 누르면 그 직업으로 간다. 올라온 리플레이는 올린 사람이 고른 판이라 승률이 실제 랭크와 다를 수 있다 (출처 및 안내).</p>' +
       table(["직업", "판", "승률", "95% 구간", "끝까지 생존", "첫 밤에 죽음", "낮 1에 처형·도주", "낮 1 평균 득표", "모형이 본 확률 (낮 1)"], jobs.map(function (j) {
-        return { go: "#/job/" + j.id + "/summary", cells: ['<span class="name">' + dot(j) + esc(j.ko) + "</span>", num(j.n), "<b>" + pct(j.win[0]) + "</b>", pct(j.win[1]) + " – " + pct(j.win[2]),
+        return { go: "#/job/" + j.id + "/summary", cells: ['<span class="name">' + dot(j) + esc(j.ko) + "</span>", num(j.games || j.n), "<b>" + pct(j.win[0]) + "</b>", pct(j.win[1]) + " – " + pct(j.win[2]),
           pct(j.fate[6]), pct(j.fate[0]), pct(j.recv.ex), fix(j.recv.votes), j.model["1"] ? pct(j.model["1"].p) : "-"] };
       })) + "</div>";
     var days = meta.days, total = meta.games, d1 = meta.d1, d1n = (d1["마피아팀"] || 0) + (d1["시민팀"] || 0) + (d1["없음"] || 0);
@@ -87,7 +87,7 @@
   // ------------------------------------------------------------ 직업 비교
   var COLS = [
     ["직업", function (j) { return j.ko; }, function (j) { return '<span class="name">' + dot(j) + esc(j.ko) + "</span>"; }],
-    ["판", function (j) { return j.n; }, function (j) { return num(j.n); }],
+    ["판", function (j) { return j.games || j.n; }, function (j) { return num(j.games || j.n); }],
     ["승률", function (j) { return j.win[0]; }, function (j) { return "<b>" + pct(j.win[0]) + "</b>"; }],
     ["끝까지 생존", function (j) { return j.fate[6]; }, function (j) { return pct(j.fate[6]); }],
     ["첫 밤에 죽음", function (j) { return j.fate[0]; }, function (j) { return pct(j.fate[0]); }],
@@ -176,7 +176,8 @@
   }
   function summary(j) {
     var m1 = j.model["1"] || {};
-    return '<div class="cards">' + card("승률", pct(j.win[0])) + card("95% 구간", pct(j.win[1]) + " – " + pct(j.win[2])) + card("승", num(j.wins)) + card("패", num(j.n - j.wins)) + card("판", num(j.n)) + "</div>" +
+    return '<div class="cards">' + card("승률", pct(j.win[0])) + card("95% 구간", pct(j.win[1]) + " – " + pct(j.win[2])) + card("승", num(j.wins)) + card("패", num((j.games || j.n) - j.wins)) + card("판", num(j.games || j.n)) +
+      (j.games && j.n > j.games ? card("좌석 (한 판에 둘)", num(j.n)) : "") + "</div>" +
       '<div class="grid2"><div class="sec"><h2>생존</h2>' + kv([["끝까지 생존", pct(j.fate[6])], ["첫 밤에 죽음", pct(j.fate[0])], ["암살당함", pct(j.fate[4])],
         ["낮 1 투표 때 살아 있음", pct(j.alive["1"])], ["낮 2 투표 때", pct(j.alive["2"])], ["낮 3 투표 때", pct(j.alive["3"])]]) + "</div>" +
       '<div class="sec"><h2>낮 1에 받는 눈길</h2>' + kv([["평균 득표", fix(j.recv.votes)], ["최후의 반론에 오름", pct(j.recv.trial)], ["처형·도주", pct(j.recv.ex)],
