@@ -125,7 +125,7 @@
   function verdictTable() {
     var v = meta.verdict;
     if (!v || !v.table) { return ""; }
-    var rows = [["V1_plain", "낮 1", "1"], ["V2", "낮 2", "2"], ["V3+", "낮 3 이상", "3"]].filter(function (k) { return v.table[k[0]]; }).map(function (k) {
+    var rows = [["V1", "낮 1", "1"], ["V2", "낮 2", "2"], ["V3+", "낮 3 이상", "3"]].filter(function (k) { return v.table[k[0]]; }).map(function (k) {
       var e = v.table[k[0]], s = v.seen[k[2] + "s"], p = v.seen[k[2] + "p"];
       return { cells: [k[1], pct(e.top1), e.tau == null ? "단정하지 않음" : "1순위 확률 " + Math.round(e.tau * 100) + "% 이상",
         e.tau == null ? "-" : pct(e.sure_n / e.n), pct(e.sure_hit), pct(e.rest_two),
