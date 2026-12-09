@@ -13,6 +13,9 @@
   function pct(x, d) { return x == null ? "-" : (x * 100).toFixed(d == null ? 1 : d) + "%"; }
   function num(x) { return x == null ? "-" : Number(x).toLocaleString("ko-KR"); }
   function fix(x, d) { return x == null ? "-" : Number(x).toFixed(d == null ? 2 : d); }
+  function pts(x) { return x == null ? "-" : (x > 0 ? "+" : "") + Number(x).toFixed(1); }
+  function ptsCls(x) { return x == null ? '<span class="muted">-</span>' : '<span class="' + (x > 0 ? "win" : x < 0 ? "lose" : "muted") + '">' + pts(x) + "</span>"; }
+  function sc(j, k) { return j.score && j.score[k] && j.score[k].n ? j.score[k].mean : null; }
   // 직업 아이콘 (icons/직업id.png, 흰 그림 + 투명 배경)을 분류 색 네모 위에 올린다. 그림이 없으면 직업 이름의 첫 글자
   function dot(j, cls) {
     return '<span class="dot ' + j.cat + (cls ? " " + cls : "") + '" title="' + esc(j.ko) + '"><img src="icons/' + j.id + '.png" alt="" loading="lazy" ' +
@@ -99,7 +102,10 @@
     ["모형 1순위로 찍힘", function (j) { return j.model["1"] ? j.model["1"].top : null; }, function (j) { return j.model["1"] ? pct(j.model["1"].top) : "-"; }],
     ["판마다 벌어지는 폭", function (j) { return j.model["1"] ? j.model["1"].sd : null; }, function (j) { return j.model["1"] && j.model["1"].sd != null ? "±" + (j.model["1"].sd * 100).toFixed(1) + "%p" : "-"; }],
     ["첫 밤 확성기", function (j) { return j.mg ? j.mg[0] : null; }, function (j) { return j.mg ? pct(j.mg[0]) : "-"; }],
-    ["둘째 밤 확성기", function (j) { return j.mg ? j.mg[1] : null; }, function (j) { return j.mg ? pct(j.mg[1]) : "-"; }]
+    ["둘째 밤 확성기", function (j) { return j.mg ? j.mg[1] : null; }, function (j) { return j.mg ? pct(j.mg[1]) : "-"; }],
+    ["말하기 점수", function (j) { return sc(j, "sp"); }, function (j) { return pts(sc(j, "sp")); }],
+    ["듣기 점수", function (j) { return sc(j, "li"); }, function (j) { return pts(sc(j, "li")); }],
+    ["국면 점수", function (j) { return sc(j, "ph"); }, function (j) { return pts(sc(j, "ph")); }]
   ];
   function share(j, i) { var t = 0; j.claim.forEach(function (c) { t += c.n; }); return t ? j.claim[i].n / t : null; }
   function v1(j, k) { return j.vote["1"] ? j.vote["1"][k] : null; }
@@ -143,6 +149,11 @@
       "<p><b>추리 모형</b> 칸은 추리 모형 2가 그 판을 보지 않고 낸 확률이다 (교차검증의 겹 밖 확률" + (meta.probs ? ", " + esc(meta.probs) : "") + "). 투표가 시작되기 직전, 게임 중 보이는 정보만 쓴 값이다. 확률이 없는 판은 '-'로 나온다.</p>" +
       "<p><b>판 기록</b>은 직업마다 최근 " + num(meta.max_list) + "판까지 싣는다.</p></div>" +
       verdictTable() +
+      (meta.scored ? '<div class="sec"><h2>점수</h2><p class="note">이기고 지는 것만으로는 어느 수가 좋았는지 알 수 없어서, 판 안의 말·표·처형마다 점수를 매겼다 (' + num(meta.scored) + "판). 판이 끝난 뒤 정답을 알고 매긴 값이고, 단위는 %p, 자기 팀에 이로운 쪽이 +다.</p>" +
+        "<p><b>말하기</b>: 그 좌석이 그날 한 말을 모두 지우고 투표 시작 직전의 추리 모형 확률을 다시 낸다. '진짜 마피아팀의 평균 확률 − 진짜 시민팀의 평균 확률'이 그 말 때문에 얼마나 달라졌는지다. 시민팀은 이 차이를 키운 만큼 +, 마피아팀은 줄인 만큼 +다. 듣는 쪽이 사람이 아니라 추리 모형이라는 점을 감안해서 읽는다. 모형은 그 판을 보지 않고 맞춘 것이다.</p>" +
+        "<p><b>듣기</b>: 시민팀 좌석의 표가 진짜 마피아팀을 향했는지다. 아무나 찍었을 때 맞을 비율을 뺀 값의 표 하나당 평균이라, 0이면 아무나 찍은 것과 같다. 마피아팀 좌석의 표는 매기지 않는다.</p>" +
+        "<p><b>국면</b>: 살아 있는 구성으로 본 시민팀 승률이 처형 전후로 바뀐 양을 그 처형에 찬성한 좌석에게 준다 (반대한 좌석은 부호를 뒤집는다). 밤 사이에 바뀐 양은 살아 있는 마피아팀 좌석에게 주되 같은 밤 번호의 평균을 뺀다. 부결된 처형은 구성이 바뀌지 않아 점수가 없다.</p>" +
+        "<p>판 기록의 '크게 움직인 말'에는 채팅 원문을 싣지 않고, 그 줄에서 기계가 읽은 내용(주장·결과·지목)만 적는다. 원문은 공식 리플레이에서 본다.</p></div>" : "") +
       '<div class="sec"><h2>만든 방법</h2><p><code>python -I -X utf8 -m m42.site</code>가 <code>site/</code>에 만든다. 틀은 슬레이 더 스파이어 2 통계 사이트(spirenet.dev/data, 한국어판 spirenet-kr.icepeng.com)를 본떴다.</p></div></div>';
   }
 
@@ -173,6 +184,9 @@
       (j.mg ? '<div class="sec"><h2>확성기</h2><p class="note">확성기는 그 능력이 있는 사람만 쓸 수 있고, 한 밤에 한 명만 쓴다' +
         (meta.mega ? " (첫 밤에 확성기가 나온 판 " + pct(meta.mega.n1) + ", 둘째 밤 " + pct(meta.mega.n2) + ")" : "") +
         ". 둘째 밤은 그 밤에 살아 있던 좌석 중의 비율이다.</p>" + kv([["첫 밤에 확성기 사용", pct(j.mg[0])], ["둘째 밤에 확성기 사용", pct(j.mg[1])], ["확성기로 경찰 주장", pct(j.mega)]]) + "</div>" : "") +
+      (j.score && j.score.sp.n ? '<div class="sec"><h2>점수 (한 판에서 얻는 평균)</h2><p class="note">판이 끝난 뒤 정답을 알고 매긴 값이다. 단위는 %p이고 자기 팀에 이로운 쪽이 +다 (출처 및 안내의 \'점수\').</p>' +
+        kv([["말하기", pts(sc(j, "sp"))], ["말하기가 +인 판", pct(j.score.sp.pos)], ["듣기 (표 하나당)", pts(sc(j, "li"))], ["듣기가 +인 판", pct(j.score.li.pos)],
+          ["국면", pts(sc(j, "ph"))], ["국면이 +인 판", pct(j.score.ph.pos)]]) + "</div>" : "") +
       '<div class="sec"><h2>어떻게 끝나나</h2>' + fateBars(j) + "</div>" +
       '<div class="sec"><h2>첫날 주장</h2><p class="note">낮 1 투표가 시작될 때 살아 있던 판만 센다.</p>' + claimTable(j) + "</div>";
   }
@@ -289,6 +303,25 @@
     html += '<div class="chips">' + g.jobs.map(function (icon, i) {
       return '<span class="chip' + (isMafia(icon) ? " m" : "") + (i + 1 === me ? " me" : "") + (g.end[i] ? "" : " dead") + '">' + dotOf(icon, "sm") + (i + 1) + " " + esc(jobName(icon)) + "</span>";
     }).join("") + '</div><div class="muted" style="margin:8px 0 0;font-size:12px">붉은 테두리는 마피아팀, 노란 바탕은 고른 좌석, 줄 그은 것은 끝날 때 죽어 있던 좌석이다.</div>';
+    if (g.sc) {
+      // 점수 (m42.score): 좌석별 말하기·듣기·국면, 승률 흐름, 가름을 크게 움직인 말 (원문 대신 읽은 내용만)
+      html += '<div class="day"><h3>점수 <span class="muted" style="font-weight:400">(%p, 자기 팀에 이로운 쪽이 +)</span></h3>' +
+        table(["좌석", "말하기", "듣기", "국면"], g.sc.t.map(function (t, i) {
+          return { cells: [(i + 1 === me ? "<b>" : "") + who(i + 1) + (i + 1 === me ? "</b>" : "") + (isMafia(g.jobs[i]) ? ' <span class="lose" style="font-weight:400">마피아팀</span>' : ""), ptsCls(t[0]), ptsCls(t[1]), ptsCls(t[2])] };
+        }));
+      if (g.sc.w.length) {
+        html += '<div class="row"><span class="muted">시민팀 승률 흐름</span> ' + g.sc.w.map(function (x) { return esc(x[0]) + " " + x[1] + "%"; }).join(" → ") + "</div>";
+      }
+      if (g.sc.top.length) {
+        html += '<div class="row"><span class="muted">크게 움직인 말</span> <span class="muted">(모형이 본 진짜 마피아팀과 시민팀의 확률 차이를 얼마나 움직였나)</span>' + g.sc.top.map(function (x) {
+          var maf = isMafia(g.jobs[x[1] - 1]), good = maf ? x[2] < 0 : x[2] > 0;
+          return "<br>낮 " + x[0] + " · " + who(x[1]) + "의 말 " + x[3] + "줄: " + (x[2] > 0 ? "진실 쪽으로 " : "진실 반대쪽으로 ") +
+            '<span class="' + (good ? "win" : "lose") + '">' + Math.abs(x[2]).toFixed(1) + "%p</span>" +
+            ' <span class="muted">· 가장 큰 줄: ' + (x[5] ? esc(x[5]) : "읽은 주장·결과 없음") + " (" + pts(x[4]) + "%p)</span>";
+        }).join("") + "</div>";
+      }
+      html += "</div>";
+    }
     g.days.forEach(function (d) {
       var night = d.night.length ? d.night.map(function (n) { return who(n[0]) + " " + (KIND[n[1]] || n[1]); }).join(", ") : "아무도 죽지 않음";
       var by = { p: [], d: [], s: [], n: [] };
