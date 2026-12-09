@@ -96,7 +96,10 @@
     ["마피아팀 반론에 찬성", function (j) { return j.yes.m.yes; }, function (j) { return pct(j.yes.m.yes); }],
     ["시민팀 반론에 찬성", function (j) { return j.yes.c.yes; }, function (j) { return pct(j.yes.c.yes); }],
     ["모형이 본 확률 (낮 1)", function (j) { return j.model["1"] ? j.model["1"].p : null; }, function (j) { return j.model["1"] ? pct(j.model["1"].p) : "-"; }],
-    ["모형 1순위로 찍힘", function (j) { return j.model["1"] ? j.model["1"].top : null; }, function (j) { return j.model["1"] ? pct(j.model["1"].top) : "-"; }]
+    ["모형 1순위로 찍힘", function (j) { return j.model["1"] ? j.model["1"].top : null; }, function (j) { return j.model["1"] ? pct(j.model["1"].top) : "-"; }],
+    ["판마다 벌어지는 폭", function (j) { return j.model["1"] ? j.model["1"].sd : null; }, function (j) { return j.model["1"] && j.model["1"].sd != null ? "±" + (j.model["1"].sd * 100).toFixed(1) + "%p" : "-"; }],
+    ["첫 밤 확성기", function (j) { return j.mg ? j.mg[0] : null; }, function (j) { return j.mg ? pct(j.mg[0]) : "-"; }],
+    ["둘째 밤 확성기", function (j) { return j.mg ? j.mg[1] : null; }, function (j) { return j.mg ? pct(j.mg[1]) : "-"; }]
   ];
   function share(j, i) { var t = 0; j.claim.forEach(function (c) { t += c.n; }); return t ? j.claim[i].n / t : null; }
   function v1(j, k) { return j.vote["1"] ? j.vote["1"][k] : null; }
@@ -167,6 +170,9 @@
         ["낮 1 투표 때 살아 있음", pct(j.alive["1"])], ["낮 2 투표 때", pct(j.alive["2"])], ["낮 3 투표 때", pct(j.alive["3"])]]) + "</div>" +
       '<div class="sec"><h2>낮 1에 받는 눈길</h2>' + kv([["평균 득표", fix(j.recv.votes)], ["최후의 반론에 오름", pct(j.recv.trial)], ["처형·도주", pct(j.recv.ex)],
         ["모형이 본 마피아팀 확률", pct(m1.p)], ["모형 1순위로 찍힘", pct(m1.top)], ["확성기로 경찰 주장", pct(j.mega)]]) + "</div></div>" +
+      (j.mg ? '<div class="sec"><h2>확성기</h2><p class="note">확성기는 그 능력이 있는 사람만 쓸 수 있고, 한 밤에 한 명만 쓴다' +
+        (meta.mega ? " (첫 밤에 확성기가 나온 판 " + pct(meta.mega.n1) + ", 둘째 밤 " + pct(meta.mega.n2) + ")" : "") +
+        ". 둘째 밤은 그 밤에 살아 있던 좌석 중의 비율이다.</p>" + kv([["첫 밤에 확성기 사용", pct(j.mg[0])], ["둘째 밤에 확성기 사용", pct(j.mg[1])], ["확성기로 경찰 주장", pct(j.mega)]]) + "</div>" : "") +
       '<div class="sec"><h2>어떻게 끝나나</h2>' + fateBars(j) + "</div>" +
       '<div class="sec"><h2>첫날 주장</h2><p class="note">낮 1 투표가 시작될 때 살아 있던 판만 센다.</p>' + claimTable(j) + "</div>";
   }
@@ -212,11 +218,11 @@
     if (!keys.length) { return '<div class="sec"><p class="muted">겹 밖 확률이 없다. <code>deduce cv --cache</code>를 돌린 뒤 사이트를 다시 만든다.</p></div>'; }
     var rows = keys.map(function (d) {
       var m = j.model[d];
-      return { cells: ["낮 " + (d === "3" ? "3 이상" : d), num(m.n), pct(m.p), pct(m.top), fix(m.rank)] };
+      return { cells: ["낮 " + (d === "3" ? "3 이상" : d), num(m.n), pct(m.p), m.sd == null ? "-" : "±" + (m.sd * 100).toFixed(1) + "%p", pct(m.hi), pct(m.top), fix(m.rank)] };
     });
     return '<div class="sec"><h2>추리 모형이 이 직업을 얼마나 의심하나</h2><p class="note">투표가 시작되기 직전에 모형이 낸 마피아팀 확률이다 (그 판을 보지 않고 낸 값). ' +
       (j.team === "mafia" ? "마피아팀 직업이므로 높을수록 모형이 잘 잡는 것이다." : "시민팀 직업이므로 높을수록 모형이 억울하게 의심하는 것이다.") + "</p>" +
-      table(["낮", "시점 수", "평균 확률", "1순위로 찍힘", "평균 순위"], rows) + "</div>" +
+      table(["낮", "시점 수", "평균 확률", "판마다 벌어지는 폭 (표준편차)", "50% 넘게 찍힌 판", "1순위로 찍힘", "평균 순위"], rows) + "</div>" +
       '<div class="sec"><h2>첫날 주장별 확률</h2>' + claimTable(j) + "</div>";
   }
 
@@ -303,6 +309,12 @@
           var m = isMafia(g.jobs[s - 1]);
           return '<span style="white-space:nowrap">' + (s === me ? "<b>" : "") + who(s) + (s === me ? "</b>" : "") + '<span class="pbar' + (m ? " m" : "") + '" style="width:' + Math.round(d.p[s - 1] * 0.9) + 'px"></span>' + d.p[s - 1] + "%</span>";
         }).join(" &nbsp; ") + "</div>";
+        if (d.du && d.du.length) {
+          // 대립: 조사 결과로 마피아라고 지목한 사람과 지목된 사람. 둘 중 적어도 하나가 마피아팀인 경우가 94%다
+          html += '<div class="row"><span class="muted">대립</span> ' + d.du.map(function (x) {
+            return who(x[0]) + " ↔ " + who(x[1]) + ' <span class="muted">(' + x[0] + "번이 " + x[1] + "번을 마피아로 " + (x[2] === "c" ? "조크" : "조결") + ")</span>";
+          }).join(", ") + "</div>";
+        }
         if (d.v && d.v.k !== "n") {
           // 판정: 확신하면 단정, 아니면 1·2순위 둘 중 하나 (출처 및 안내의 '모형의 판정')
           var sure = d.v.k === "s";
