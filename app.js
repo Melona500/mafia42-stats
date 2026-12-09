@@ -13,7 +13,12 @@
   function pct(x, d) { return x == null ? "-" : (x * 100).toFixed(d == null ? 1 : d) + "%"; }
   function num(x) { return x == null ? "-" : Number(x).toLocaleString("ko-KR"); }
   function fix(x, d) { return x == null ? "-" : Number(x).toFixed(d == null ? 2 : d); }
-  function dot(j) { return '<span class="dot ' + j.cat + '">' + esc(j.ko.charAt(0)) + "</span>"; }
+  // 직업 아이콘 (icons/직업id.png, 흰 그림 + 투명 배경)을 분류 색 네모 위에 올린다. 그림이 없으면 직업 이름의 첫 글자
+  function dot(j, cls) {
+    return '<span class="dot ' + j.cat + (cls ? " " + cls : "") + '" title="' + esc(j.ko) + '"><img src="icons/' + j.id + '.png" alt="" loading="lazy" ' +
+      'onerror="this.parentNode.textContent=this.parentNode.title.charAt(0)"></span>';
+  }
+  function dotOf(icon, cls) { return byId[icon] ? dot(byId[icon], cls) : ""; }
   function jobName(icon) { return byId[icon] ? byId[icon].ko : icon; }
   function isMafia(icon) { return byId[icon] && byId[icon].team === "mafia"; }
   function card(label, value) { return '<div class="card"><small>' + label + "</small><b>" + value + "</b></div>"; }
@@ -111,9 +116,10 @@
     main.innerHTML = '<div class="head"><h1>출처 및 안내</h1></div><div class="body"><div class="sec"><h2>자료</h2>' +
       "<p>마피아42 공식 리플레이 공유 링크로 받은 일반 랭크게임 8인 판 " + num(meta.games) + "개다 (" + meta.first + " ~ " + meta.last + "). 커뮤니티에 올라온 링크를 모은 것이라, " +
       "올린 사람이 고른 판이다. 마피아팀이 이긴 판과 올린 사람이 마피아팀이었던 판이 실제보다 많다. 승률과 주장 비율은 '올라온 판에서의 값'으로 읽어야 한다.</p>" +
-      "<p>평가용으로 따로 떼어 둔 판(blind 패널)은 넣지 않았다. 닉네임은 쓰지 않고 좌석 번호만 쓴다.</p></div>" +
+      "<p>2026-06-30 16시 전에 끝난 판은 규칙이 달라서(경찰의 '용의자' 능력이 있던 때) 넣지 않았다. 평가용으로 따로 떼어 둔 판(blind 패널)도 넣지 않았다. 닉네임은 쓰지 않고 좌석 번호만 쓴다.</p>" +
+      "<p>직업 아이콘은 공식 리플레이 페이지(mafia42.com)의 직업 그림이다.</p></div>" +
       '<div class="sec"><h2>값을 읽는 법</h2><p><b>첫날 주장</b>은 낮 1 투표가 시작될 때까지 공개 채팅과 확성기에서 읽은 직멘이다: 경찰 계열, 의사, 그 밖(특·직업 이름·티어만 말함), 주장 없음.</p>' +
-      "<p><b>말한 결과</b>는 채팅에서 기계가 읽어 낸 조사 결과다. 경찰 계열 결과(ㄴㄱㅌ·노공탕·경크·N맢), 조크, 'N시민', 점쟁이 카드, 심리학자의 같팀·다팀, 사립탐정의 손, 공무원 감사직, 'N 직업' 꼴을 읽는다. 묻는 말과 가정은 빼지만 남의 결과를 옮긴 줄과 추측이 섞인다. 밤에 누가 누구에게 능력을 썼는지는 리플레이에 없어서, 결과가 사실인지는 판의 정답과 견줘서만 따진다.</p>" +
+      "<p><b>말한 결과</b>는 채팅에서 기계가 읽어 낸 조사 결과다. 경찰 계열 결과(ㄴㄱㅌ·노공탕·경크·N맢·N공작·N탕 노맢·쌍경크, 'N흰총' 같은 총 스킨), 조크, 'N시민'·'N확줌', 점쟁이 카드, 심리학자의 같팀·다팀, 사립탐정의 손, 공무원 감사직, 'N 직업' 꼴을 읽는다. 묻는 말과 가정은 빼지만 남의 결과를 옮긴 줄과 추측이 섞인다. 밤에 누가 누구에게 능력을 썼는지는 리플레이에 없어서, 결과가 사실인지는 판의 정답과 견줘서만 따진다.</p>" +
       "<p><b>표와 찬반</b>은 리플레이에만 나오는 개인 표다 (게임 중에는 득표 수만 보인다). 도주는 처형과 함께 센다.</p>" +
       "<p><b>추리 모형</b> 칸은 추리 모형 2가 그 판을 보지 않고 낸 확률이다 (교차검증의 겹 밖 확률" + (meta.probs ? ", " + esc(meta.probs) : "") + "). 투표가 시작되기 직전, 게임 중 보이는 정보만 쓴 값이다. 확률이 없는 판은 '-'로 나온다.</p>" +
       "<p><b>판 기록</b>은 직업마다 최근 " + num(meta.max_list) + "판까지 싣는다.</p></div>" +
@@ -258,7 +264,7 @@
     var html = "<h2 style=\"margin:0 0 4px\">" + g.date + " · " + (g.win === "mafia" ? "마피아팀 승리" : "시민팀 승리") + '</h2><div class="muted" style="margin-bottom:12px">' + gid +
       ' · <a href="https://mafia42.com/history/kr/' + gid + '" target="_blank" rel="noopener">공식 리플레이 열기</a>' + (g.old ? " · 예전 기록 형식" : "") + "</div>";
     html += '<div class="chips">' + g.jobs.map(function (icon, i) {
-      return '<span class="chip' + (isMafia(icon) ? " m" : "") + (i + 1 === me ? " me" : "") + (g.end[i] ? "" : " dead") + '">' + (i + 1) + " " + esc(jobName(icon)) + "</span>";
+      return '<span class="chip' + (isMafia(icon) ? " m" : "") + (i + 1 === me ? " me" : "") + (g.end[i] ? "" : " dead") + '">' + dotOf(icon, "sm") + (i + 1) + " " + esc(jobName(icon)) + "</span>";
     }).join("") + '</div><div class="muted" style="margin:8px 0 0;font-size:12px">붉은 테두리는 마피아팀, 노란 바탕은 고른 좌석, 줄 그은 것은 끝날 때 죽어 있던 좌석이다.</div>';
     g.days.forEach(function (d) {
       var night = d.night.length ? d.night.map(function (n) { return who(n[0]) + " " + (KIND[n[1]] || n[1]); }).join(", ") : "아무도 죽지 않음";
