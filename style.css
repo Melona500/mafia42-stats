@@ -72,3 +72,6 @@ a { color: #2f5fc0; }
   .layout { display: block; } .side { width: auto; height: auto; position: static; } .main { margin: 0 6px 6px; }
   .grid2, .split { display: block; } .list, .detail { max-height: none; } .kv { grid-template-columns: repeat(2, 1fr); } .bar .lab { width: 120px; }
 }
+.nav.switch { display: flex; gap: 4px; background: #e2e6ee; border-radius: 10px; padding: 3px; margin-bottom: 8px; }
+.nav.switch a { flex: 1; text-align: center; padding: 6px 0; border-radius: 8px; color: #2a3140; text-decoration: none; font-size: 13px; }
+.nav.switch a.on { background: #fff; font-weight: 700; box-shadow: 0 1px 2px rgba(20, 30, 60, .06); }

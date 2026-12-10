@@ -8,6 +8,8 @@
   var CLAIM = { p: "경찰 계열", d: "의사", s: "특", n: "주장 없음", x: "첫 밤 사망" };
   var GROUPS = [["마피아", ["mafia"]], ["보조직업", ["support"]], ["경찰 계열", ["police"]], ["의사", ["doctor"]], ["특수직업", ["special"]]];
   var ui = { filter: "all", q: "", sort: 1, dir: -1 };
+  var SPEC = meta.kind === "spectate";             // 랭크 관전 판 사이트 (site/spectate/). 리플레이 판과 따로 센다
+  var SRC = SPEC ? "랭크 관전" : "랭크 8인 리플레이";
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function pct(x, d) { return x == null ? "-" : (x * 100).toFixed(d == null ? 1 : d) + "%"; }
@@ -47,7 +49,9 @@
 
   // ------------------------------------------------------------ 옆 목록
   function renderSide(route, jobId) {
-    var html = '<div class="brand"><b>마피아42 랭크 8인</b><span>' + num(meta.games) + "판 · " + meta.first + " ~ " + meta.last + "</span></div>";
+    var html = '<div class="brand"><b>마피아42 ' + SRC + "</b><span>" + num(meta.games) + "판 · " + meta.first + " ~ " + meta.last + "</span></div>";
+    html += '<div class="nav switch"><a class="' + (SPEC ? "" : "on") + '" href="' + (SPEC ? "../index.html" : "index.html") + '">리플레이</a><a class="' +
+      (SPEC ? "on" : "") + '" href="' + (SPEC ? "index.html" : "spectate/index.html") + '">랭크 관전</a></div>';
     html += '<div class="nav">' + [["overview", "개요"], ["compare", "직업 비교"], ["about", "출처 및 안내"]].map(function (n) {
       return '<button data-go="#/' + n[0] + '"' + (route === n[0] ? ' class="on"' : "") + ">" + n[1] + "</button>";
     }).join("") + "</div>";
@@ -66,10 +70,19 @@
   // ------------------------------------------------------------ 개요
   function overview() {
     var w = meta.mafia_win;
-    var html = '<div class="head"><h1>개요</h1><span class="sub">랭크 8인 리플레이 ' + num(meta.games) + "판, 만든 때 " + meta.made + "</span></div><div class=\"body\">";
+    var html = '<div class="head"><h1>개요</h1><span class="sub">' + SRC + " " + num(meta.games) + "판, 만든 때 " + meta.made + "</span></div><div class=\"body\">";
     html += '<div class="cards">' + card("판 수", num(meta.games)) + card("마피아팀 승률", pct(w[0])) + card("95% 구간", pct(w[1]) + " – " + pct(w[2])) +
       card("시민팀 승률", pct(1 - w[0])) + (meta.model_n ? card("추리 모형 낮 1 1순위", pct(meta.model[0])) : "") + "</div>";
-    html += '<div class="sec"><h2>직업별 지표</h2><p class="note">줄을 누르면 그 직업으로 간다. 올라온 리플레이는 올린 사람이 고른 판이라 승률이 실제 랭크와 다를 수 있다 (출처 및 안내).</p>' +
+    if (meta.live) {
+      // 관전 판: 모형 1순위 적중 (투표 시작 직전, 판을 배우기 전). 산 마피아팀이 없는 시점은 세지 않는다
+      var rate = function (c) { return c && c[1] ? pct(c[0] / c[1]) + ' <span class="muted">(' + c[0] + "/" + c[1] + ")</span>" : "-"; };
+      html += '<div class="sec"><h2>모형 1순위 적중 (투표 시작 직전, 판을 배우기 전)</h2>' + table(["", "전체", "낮 1", "낮 2", "낮 3 이상", "최근"], [
+        { cells: ["실시간 (관전 중 그 순간)", rate(meta.live.all), rate(meta.live["1"]), rate(meta.live["2"]), rate(meta.live["3"]), rate(meta.live.recent) + ' <span class="muted">최근 40</span>'] },
+        { cells: ["오프라인 (판이 끝난 뒤 같은 정보로)", rate(meta.off.all), rate(meta.off["1"]), rate(meta.off["2"]), rate(meta.off["3"]), rate(meta.off.recent) + ' <span class="muted">최근 100</span>'] }]) +
+        '<p class="note">관전 패킷에는 개인 표가 없어 표를 준 사람 통계는 비어 있고 받은 표만 센다. 산 마피아팀이 없는 시점(마지막 마피아팀이 도주한 뒤 그 낮)은 세지 않는다.</p></div>';
+    }
+    html += '<div class="sec"><h2>직업별 지표</h2><p class="note">줄을 누르면 그 직업으로 간다. ' + (SPEC ? "관전 판은 평균 8,000 RP 안팎의 랭크 판을 시작 직후부터 끝까지 본 것이다. 판 수가 적어 구간이 넓다." :
+      "올라온 리플레이는 올린 사람이 고른 판이라 승률이 실제 랭크와 다를 수 있다 (출처 및 안내).") + "</p>" +
       table(["직업", "판", "승률", "95% 구간", "끝까지 생존", "첫 밤에 죽음", "낮 1에 처형·도주", "낮 1 평균 득표", "모형이 본 확률 (낮 1)"], jobs.map(function (j) {
         return { go: "#/job/" + j.id + "/summary", cells: ['<span class="name">' + dot(j) + esc(j.ko) + "</span>", num(j.games || j.n), "<b>" + pct(j.win[0]) + "</b>", pct(j.win[1]) + " – " + pct(j.win[2]),
           pct(j.fate[6]), pct(j.fate[0]), pct(j.recv.ex), fix(j.recv.votes), j.model["1"] ? pct(j.model["1"].p) : "-"] };
@@ -300,7 +313,7 @@
     var me = row ? row[4] : 0;
     function who(s) { return s + "번(" + esc(jobName(g.jobs[s - 1])) + ")"; }
     var html = "<h2 style=\"margin:0 0 4px\">" + g.date + " · " + (g.win === "mafia" ? "마피아팀 승리" : "시민팀 승리") + '</h2><div class="muted" style="margin-bottom:12px">' + gid +
-      ' · <a href="https://mafia42.com/history/kr/' + gid + '" target="_blank" rel="noopener">공식 리플레이 열기</a>' + (g.old ? " · 예전 기록 형식" : "") + "</div>";
+      (SPEC ? " · 관전 기록 (개인 표 없음)" : ' · <a href="https://mafia42.com/history/kr/' + gid + '" target="_blank" rel="noopener">공식 리플레이 열기</a>') + (g.old ? " · 예전 기록 형식" : "") + "</div>";
     html += '<div class="chips">' + g.jobs.map(function (icon, i) {
       return '<span class="chip' + (isMafia(icon) ? " m" : "") + (i + 1 === me ? " me" : "") + (g.end[i] ? "" : " dead") + '">' + dotOf(icon, "sm") + (i + 1) + " " + esc(jobName(icon)) + "</span>";
     }).join("") + '</div><div class="muted" style="margin:8px 0 0;font-size:12px">붉은 테두리는 마피아팀, 노란 바탕은 고른 좌석, 줄 그은 것은 끝날 때 죽어 있던 좌석이다.</div>';
@@ -334,7 +347,11 @@
       var tally = {}, cast = 0;
       d.alive.forEach(function (s) { var t = d.vote[s - 1]; if (t) { tally[t] = (tally[t] || 0) + 1; cast += 1; } });
       var tl = Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; }).map(function (t) { return who(Number(t)) + " " + tally[t] + "표"; }).join(", ");
-      var mine = me && d.alive.indexOf(me) >= 0 ? (d.vote[me - 1] ? who(d.vote[me - 1]) + "에게 투표" : "표 없음") : "";
+      if (!cast && d.tally && d.tally.length) {    // 관전 판: 득표 합계만
+        tl = d.tally.map(function (x) { return who(x[0]) + " " + x[1] + "표"; }).join(", ");
+        cast = d.alive.length;
+      }
+      var mine = !SPEC && me && d.alive.indexOf(me) >= 0 ? (d.vote[me - 1] ? who(d.vote[me - 1]) + "에게 투표" : "표 없음") : "";
       var out = "처형 없음";
       if (d.out) { out = who(d.out[1]) + " " + ({ executed: "처형", escaped: "도주", rejected: "부결 (살아남음)" }[d.out[0]] || d.out[0]); }
       html += '<div class="day"><h3>낮 ' + d.d + '</h3><div class="row"><span class="muted">지난 밤</span> ' + night + '</div><div class="row"><span class="muted">주장</span> ' + (cl || "-") + "</div>";
@@ -364,6 +381,7 @@
     });
     box.innerHTML = html;
   }
+
 
   // ------------------------------------------------------------ 길
   function route() {
