@@ -83,7 +83,8 @@
     }
     html += '<div class="sec"><h2>직업별 지표</h2><p class="note">줄을 누르면 그 직업으로 간다. ' + (SPEC ? "관전 판은 평균 8,000 RP 안팎의 랭크 판을 시작 직후부터 끝까지 본 것이다. 판 수가 적어 구간이 넓다." :
       "올라온 리플레이는 올린 사람이 고른 판이라 승률이 실제 랭크와 다를 수 있다 (출처 및 안내).") + "</p>" +
-      table(["직업", "판", "승률", "95% 구간", "끝까지 생존", "첫 밤에 죽음", "낮 1에 처형·도주", "낮 1 평균 득표", "모형이 본 확률 (낮 1)"], jobs.map(function (j) {
+      '<p class="note">마지막 칸은 정답률이 아니라, 낮 1 투표 직전에 추리 모형이 이 직업 좌석에 준 마피아팀 확률의 평균이다. 모형의 정답률(1순위가 마피아팀인 비율)은 위 카드의 \'추리 모형 낮 1 1순위\'다.</p>' +
+      table(["직업", "판", "승률", "95% 구간", "끝까지 생존", "첫 밤에 죽음", "낮 1에 처형·도주", "낮 1 평균 득표", "이 직업에게 준 마피아팀 확률 (낮 1 평균)"], jobs.map(function (j) {
         return { go: "#/job/" + j.id + "/summary", cells: ['<span class="name">' + dot(j) + esc(j.ko) + "</span>", num(j.games || j.n), "<b>" + pct(j.win[0]) + "</b>", pct(j.win[1]) + " – " + pct(j.win[2]),
           pct(j.fate[6]), pct(j.fate[0]), pct(j.recv.ex), fix(j.recv.votes), j.model["1"] ? pct(j.model["1"].p) : "-"] };
       })) + "</div>";
@@ -127,7 +128,7 @@
     ["낮 1 표가 마피아팀에게", function (j) { return v1(j, "maf"); }, function (j) { return pct(v1(j, "maf")); }],
     ["마피아팀 반론에 찬성", function (j) { return j.yes.m.yes; }, function (j) { return pct(j.yes.m.yes); }],
     ["시민팀 반론에 찬성", function (j) { return j.yes.c.yes; }, function (j) { return pct(j.yes.c.yes); }],
-    ["모형이 본 확률 (낮 1)", function (j) { return j.model["1"] ? j.model["1"].p : null; }, function (j) { return j.model["1"] ? pct(j.model["1"].p) : "-"; }],
+    ["준 마피아팀 확률 (낮 1 평균)", function (j) { return j.model["1"] ? j.model["1"].p : null; }, function (j) { return j.model["1"] ? pct(j.model["1"].p) : "-"; }],
     ["모형 1순위로 찍힘", function (j) { return j.model["1"] ? j.model["1"].top : null; }, function (j) { return j.model["1"] ? pct(j.model["1"].top) : "-"; }],
     ["판마다 벌어지는 폭", function (j) { return j.model["1"] ? j.model["1"].sd : null; }, function (j) { return j.model["1"] && j.model["1"].sd != null ? "±" + (j.model["1"].sd * 100).toFixed(1) + "%p" : "-"; }],
     ["첫 밤 확성기", function (j) { return j.mg ? j.mg[0] : null; }, function (j) { return j.mg ? pct(j.mg[0]) : "-"; }],
