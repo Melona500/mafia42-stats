@@ -94,7 +94,22 @@
       bar("마피아팀을 처형·도주", (d1["마피아팀"] || 0) / d1n, pct((d1["마피아팀"] || 0) / d1n), "green") +
       bar("시민팀을 처형", (d1["시민팀"] || 0) / d1n, pct((d1["시민팀"] || 0) / d1n), "red") +
       bar("처형 없음 (동률·부결)", (d1["없음"] || 0) / d1n, pct((d1["없음"] || 0) / d1n), "gray") + "</div></div></div>";
+    html = html.replace(/<\/div>$/, "") + crit1Table() + "</div>";
     main.innerHTML = html;
+  }
+  // 첫날 조크 [사용자: 첫날 조크가 가능한 직업은 한정되어 있다]: 낮 1 투표가 시작될 때까지 조크를 낸 좌석의 실제 직업
+  function crit1Table() {
+    var list = jobs.filter(function (j) { return j.crit1 && j.crit1.n; }), all = 0;
+    if (!list.length) { return ""; }
+    list.forEach(function (j) { all += j.crit1.n; });
+    list.sort(function (a, b) { return b.crit1.n - a.crit1.n; });
+    return '<div class="sec"><h2>첫날 조크를 낸 사람의 실제 직업</h2><p class="note">낮 1 투표가 시작될 때까지 직업을 숨기고 조사로 마피아를 찾았다고 한 좌석 ' + num(all) +
+      "개를 실제 직업으로 나눴다. '그 직업 중'은 낮 1 투표 때 살아 있던 그 직업 좌석 중 조크를 낸 비율, '대상이 실제 마피아팀'은 조크로 지목한 좌석이 정말 마피아팀이었던 비율이다. " +
+      "마피아팀의 거짓 조크는 대부분 시민을 지목한다.</p>" +
+      table(["직업", "조크 낸 좌석", "조크 중 비율", "그 직업 중", "대상이 실제 마피아팀"], list.map(function (j) {
+        return { go: "#/job/" + j.id + "/claims", cells: ['<span class="name">' + dot(j) + esc(j.ko) + "</span>", num(j.crit1.n), pct(j.crit1.n / all), pct(j.crit1.rate),
+          j.crit1.m ? pct(j.crit1.true) + ' <span class="muted">' + num(j.crit1.m) + "명</span>" : "-"] };
+      })) + "</div>";
   }
 
   // ------------------------------------------------------------ 직업 비교
@@ -108,6 +123,7 @@
     ["낮 1에 처형·도주", function (j) { return j.recv.ex; }, function (j) { return pct(j.recv.ex); }],
     ["첫날 경찰 주장", function (j) { return share(j, 0); }, function (j) { return pct(share(j, 0)); }],
     ["첫날 의사 주장", function (j) { return share(j, 1); }, function (j) { return pct(share(j, 1)); }],
+    ["첫날 조크", function (j) { return j.crit1 ? j.crit1.rate : null; }, function (j) { return j.crit1 ? pct(j.crit1.rate) : "-"; }],
     ["낮 1 표가 마피아팀에게", function (j) { return v1(j, "maf"); }, function (j) { return pct(v1(j, "maf")); }],
     ["마피아팀 반론에 찬성", function (j) { return j.yes.m.yes; }, function (j) { return pct(j.yes.m.yes); }],
     ["시민팀 반론에 찬성", function (j) { return j.yes.c.yes; }, function (j) { return pct(j.yes.c.yes); }],
@@ -211,6 +227,9 @@
       return { cells: [names[k], num(s.games), num(s.n), num(s.m), pct(s.m_true), num(s.c), pct(s.c_true)] };
     });
     return '<div class="sec"><h2>첫날 주장</h2><p class="note">낮 1 투표가 시작될 때 살아 있던 판만 센다. \'그때 승률\'은 그 주장을 한 판에서 이 직업의 팀이 이긴 비율이다.</p>' + claimTable(j) + "</div>" +
+      (j.crit1 ? '<div class="sec"><h2>첫날 조크</h2><p class="note">낮 1 투표가 시작될 때까지 직업을 숨기고 조사로 마피아를 찾았다고 한 비율이다 (그때 살아 있던 좌석 중).</p>' +
+        kv([["조크를 냄", pct(j.crit1.rate) + ' <span class="muted">' + num(j.crit1.n) + " / " + num(j.crit1.alive) + "</span>"],
+          ["지목한 대상이 실제 마피아팀", j.crit1.m ? pct(j.crit1.true) + ' <span class="muted">' + num(j.crit1.m) + "명</span>" : "-"]]) + "</div>" : "") +
       '<div class="sec"><h2>직멘에 쓴 직업 이름</h2><p class="note">특직으로 나오면서 직업 이름을 말한 경우다 (경찰 계열·의사 주장은 위 표에 있다).</p><div class="chips">' +
       (j.words.length ? j.words.map(function (w) { return '<span class="chip">' + esc(w[0]) + " " + num(w[1]) + "</span>"; }).join("") : '<span class="muted">없음</span>') + "</div></div>" +
       '<div class="sec"><h2>말한 결과 (조결)</h2><p class="note">채팅에서 읽어 낸 결과가 실제와 맞았는지다. \'맢이라 한 것\'은 대상이 실제 마피아팀이면 사실, \'시민이라 한 것\'은 대상이 실제 시민팀이면 사실로 센다. ' +
